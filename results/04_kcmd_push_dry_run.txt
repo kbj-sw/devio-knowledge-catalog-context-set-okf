@@ -1,0 +1,26 @@
+$ kcmd push --dry-run
+would write projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/agents
+would write projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/assets
+would write projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/documents
+would write projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/documents/concepts
+would write projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/documents/sales-reporting-rules
+would write projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/assets/bigquery/your-project-id/kc_context_demo
+would write projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/documents/concepts/net-sales
+would write projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/documents/concepts/repeat-rate
+would write projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/assets/bigquery/your-project-id/kc_context_demo/customers
+would write projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/assets/bigquery/your-project-id/kc_context_demo/orders
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-1372898b28
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-455f604ae7
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-d278489300
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-c8bc28ba0e
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-dcf3d816ec
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-82e02cede9
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-4d7e05de3c
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-af5d961f09
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-08d2493446
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-ed8490e4a0
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-5ee194ec4a
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-cde0257fed
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-d6f63f8086
+would link projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entryLinks/link-ebf804e958
+10 change(s): 10 create, 0 update, 0 delete. Nothing sent (dry run).

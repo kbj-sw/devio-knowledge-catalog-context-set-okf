@@ -1,0 +1,49 @@
+$ mise exec -- python mcp_call.py lookup_context '{"projectId":"your-project-id","location":"asia-northeast1","resources":["projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/agents"]}'
+resources:
+ -
+  catalogEntry: projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/agents
+  type: Document
+  description: EC サイトの注文テーブル orders と顧客テーブル customers（your-project-id.kc_context_demo）で、純売上・リピート率などの社内
+    KPI を集計するための業務定義集。純売上の計算式（税抜・完了注文のみ）、テスト注文と社員アカウントの除外、日本時間での月の区切り方、検証済み SQL を含む。
+  overview: |
+    # EC 売上分析コンテキスト
+
+    EC サイトの売上 KPI を BigQuery で集計するときの業務ルールをまとめたコンテキストセットです。
+
+    `orders.customer_id` → `customers.customer_id`（多対一）で結合します。
+
+    ## Contents
+
+    | Entry | Summary |
+    | :--- | :--- |
+    | [Data Assets](/assets.md) | 注文テーブルと顧客テーブルの説明と注意点 |
+    | [Business Documents & Concepts](/documents.md) | 純売上・リピート率の定義と集計ルール |
+  document:
+    type: context-set
+relatedResources:
+ -
+  catalogEntry: projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/assets
+  type: Document
+  description: EC 売上分析で使う BigQuery データセット your-project-id.kc_context_demo。
+  overview: |
+    # Data Assets
+
+    | Entry | Summary |
+    | :--- | :--- |
+    | [your-project-id.kc_context_demo](/assets/bigquery/your-project-id/kc_context_demo.md) | Dataset `your-project-id.kc_context_demo` |
+  document:
+    type: knowledge-base-index
+ -
+  catalogEntry: projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/documents
+  type: Document
+  description: EC 売上 KPI の定義と集計ルール。
+  overview: |
+    # Business Documents & Concepts
+
+    | Entry | Summary |
+    | :--- | :--- |
+    | [KPI 定義](/documents/concepts.md) | 純売上・リピート率の計算式 |
+    | [売上集計の共通ルール](/documents/sales-reporting-rules.md) | 日本時間での日付の区切り、除外する注文 |
+  document:
+    type: knowledge-base-index
+

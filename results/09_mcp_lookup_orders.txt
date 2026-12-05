@@ -1,0 +1,182 @@
+$ mise exec -- python mcp_call.py lookup_context '{"projectId":"your-project-id","location":"asia-northeast1","resources":["projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/assets/bigquery/your-project-id/kc_context_demo/orders"]}'
+resources:
+ -
+  catalogEntry: projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/assets/bigquery/your-project-id/kc_context_demo/orders
+  resource: projects/your-project-id/locations/asia-northeast1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/your-project-id/datasets/kc_context_demo/tables/orders
+  type: Document
+  description: 1行1注文の注文テーブル。純売上・リピート率の集計元。
+  overview: |
+    # `your-project-id.kc_context_demo.orders`
+
+    ## Table Overview & Grain
+    - **Physical Table:** `your-project-id.kc_context_demo.orders`
+    - **Primary Key / Grain:** `order_id` - 1行1注文。
+
+    ## Key Columns & Business Semantics
+
+    | Column | Type | Business Meaning & Rules |
+    | :--- | :--- | :--- |
+    | `order_id` | `STRING` | 注文 ID。 |
+    | `customer_id` | `STRING` | 注文した顧客。`customers.customer_id` を参照する。 |
+    | `order_ts` | `TIMESTAMP` | 注文日時（UTC で保存）。社内の日付・月はすべて日本時間で区切るため、`DATE(order_ts, 'Asia/Tokyo')` に変換してから使う。 |
+    | `status` | `STRING` | `completed`（完了）/ `cancelled`（キャンセル）/ `refunded`（返金済み）。売上に数えるのは `completed` のみ。 |
+    | `amount_jpy` | `INT64` | 注文金額（円・**税込**、税率10%）。売上 KPI は税抜で報告する。 |
+    | `is_test` | `BOOL` | 動作確認用のテスト注文。KPI からは必ず除外する。 |
+
+    ## Join Relationships
+    - [`customers`](/assets/bigquery/your-project-id/kc_context_demo/customers.md) と `orders.customer_id = customers.customer_id` で結合する（多対一）。
+
+    ## Querying Rules & Caveats
+    - 月次集計は `DATE(order_ts, 'Asia/Tokyo')` で月を区切る。UTC のまま `EXTRACT(MONTH FROM order_ts)` で区切ると月初・月末の注文がずれる。
+    - テスト注文（`is_test = TRUE`）と社員アカウント（`customers.is_internal = TRUE`）の注文は売上 KPI から除外する。
+    - **Related Concepts:** [純売上](/documents/concepts/net-sales.md)、[リピート率](/documents/concepts/repeat-rate.md)
+
+    ## OKF Metadata
+
+    ```yaml
+    tags:
+      - bigquery
+      - table-context
+    ```
+  document:
+    type: table-context
+relatedResources:
+ -
+  catalogEntry: projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/assets/bigquery/your-project-id/kc_context_demo
+  type: Document
+  description: EC サイトの注文と顧客のテーブル。
+  overview: |
+    # Dataset: `your-project-id.kc_context_demo`
+
+    | Entry | Summary |
+    | :--- | :--- |
+    | [orders](/assets/bigquery/your-project-id/kc_context_demo/orders.md) | 1行1注文。売上 KPI の集計元 |
+    | [customers](/assets/bigquery/your-project-id/kc_context_demo/customers.md) | 1行1顧客。社員アカウントの判定に使う |
+  document:
+    type: knowledge-base-index
+ -
+  catalogEntry: projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/assets/bigquery/your-project-id/kc_context_demo/customers
+  resource: projects/your-project-id/locations/asia-northeast1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/your-project-id/datasets/kc_context_demo/tables/customers
+  type: Document
+  description: 1行1顧客の顧客テーブル。社員アカウントの判定に使う。
+  overview: |
+    # `your-project-id.kc_context_demo.customers`
+
+    ## Table Overview & Grain
+    - **Physical Table:** `your-project-id.kc_context_demo.customers`
+    - **Primary Key / Grain:** `customer_id` - 1行1顧客。
+
+    ## Key Columns & Business Semantics
+
+    | Column | Type | Business Meaning & Rules |
+    | :--- | :--- | :--- |
+    | `customer_id` | `STRING` | 顧客 ID。 |
+    | `signup_date` | `DATE` | 会員登録日（日本時間）。 |
+    | `plan` | `STRING` | `free` / `premium`。 |
+    | `is_internal` | `BOOL` | 社員アカウント。社員の注文は売上 KPI から除外する。 |
+
+    ## Join Relationships
+    - [`orders`](/assets/bigquery/your-project-id/kc_context_demo/orders.md) と `customers.customer_id = orders.customer_id` で結合する（一対多）。
+
+    ## OKF Metadata
+
+    ```yaml
+    tags:
+      - bigquery
+      - table-context
+    ```
+  document:
+    type: table-context
+ -
+  catalogEntry: projects/your-project-id/locations/asia-northeast1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/your-project-id/datasets/kc_context_demo/tables/orders
+  resource: projects/your-project-id/datasets/kc_context_demo/tables/orders
+  simpleName: your-project-id.kc_context_demo.orders
+  type: BigQuery Table
+  createTime: '2026-12-03T23:29:16.359Z'
+  updateTime: '2026-12-03T23:29:16.359Z'
+  ancestors:
+   -
+    catalogEntry: projects/your-project-id/datasets/kc_context_demo
+    type: dataplex-types.global.bigquery-dataset
+  schema:
+   -
+    name: order_id
+    type: STRING
+    mode: NULLABLE
+   -
+    name: customer_id
+    type: STRING
+    mode: NULLABLE
+   -
+    name: order_ts
+    type: TIMESTAMP
+    mode: NULLABLE
+   -
+    name: status
+    type: STRING
+    mode: NULLABLE
+   -
+    name: amount_jpy
+    type: INTEGER
+    mode: NULLABLE
+   -
+    name: is_test
+    type: BOOLEAN
+    mode: NULLABLE
+  storage:
+    service: BIGQUERY
+ -
+  catalogEntry: projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/documents/concepts/net-sales
+  type: Document
+  description: 完了した注文の税抜金額の合計。テスト注文と社員アカウントの注文は含めない。
+  overview: |
+    # 純売上
+
+    ## Definition
+    社内で「売上」「純売上」と言った場合は、完了した注文の**税抜**金額の合計を指します。
+
+    ## Calculation / SQL Rule
+    - **Formula / Filter:** `SUM(amount_jpy) * 100 / 110`（`amount_jpy` は税込・税率10%）
+    - **Filter:** `status = 'completed' AND is_test = FALSE AND customers.is_internal = FALSE`
+    - **Period:** 日付・月は日本時間で区切る（`DATE(order_ts, 'Asia/Tokyo')`）
+    - **Governing Tables:** [`your-project-id.kc_context_demo.orders`](/assets/bigquery/your-project-id/kc_context_demo/orders.md)、[`your-project-id.kc_context_demo.customers`](/assets/bigquery/your-project-id/kc_context_demo/customers.md)
+
+    ## Edge Cases & Exclusions
+    - `cancelled` と `refunded` の注文は含めない。
+    - テスト注文（`is_test = TRUE`）と社員アカウント（`is_internal = TRUE`）の注文は含めない。
+
+    ## OKF Metadata
+
+    ```yaml
+    tags:
+      - concept
+      - kpi
+    ```
+  document:
+    type: concept
+ -
+  catalogEntry: projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/documents/concepts/repeat-rate
+  type: Document
+  description: 対象月に完了注文が2件以上ある顧客数を、完了注文が1件以上ある顧客数で割った値。
+  overview: |
+    # リピート率
+
+    ## Definition
+    対象月（日本時間）に完了注文が2件以上ある顧客の割合です。初回購入日や過去月の購入は考慮しません。
+
+    ## Calculation / SQL Rule
+    - **Formula:** `完了注文が2件以上の顧客数 / 完了注文が1件以上の顧客数`
+    - **Filter:** [純売上](/documents/concepts/net-sales.md)と同じく `status = 'completed' AND is_test = FALSE AND customers.is_internal = FALSE`
+    - **Period:** `DATE(order_ts, 'Asia/Tokyo')` で対象月を区切る
+    - **Governing Tables:** [`your-project-id.kc_context_demo.orders`](/assets/bigquery/your-project-id/kc_context_demo/orders.md)
+
+    ## OKF Metadata
+
+    ```yaml
+    tags:
+      - concept
+      - kpi
+    ```
+  document:
+    type: concept
+

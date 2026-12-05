@@ -1,0 +1,31 @@
+links:
+  - type: reference
+    source: assets/bigquery/your-project-id/kc_context_demo/orders
+    target: "projects/your-project-id/locations/asia-northeast1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/your-project-id/datasets/kc_context_demo/tables/orders"
+  - type: reference
+    source: assets/bigquery/your-project-id/kc_context_demo/customers
+    target: "projects/your-project-id/locations/asia-northeast1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/your-project-id/datasets/kc_context_demo/tables/customers"
+  - type: related
+    entries: [agents, assets]
+  - type: related
+    entries: [agents, documents]
+  - type: related
+    entries: [assets, assets/bigquery/your-project-id/kc_context_demo]
+  - type: related
+    entries: [assets/bigquery/your-project-id/kc_context_demo, assets/bigquery/your-project-id/kc_context_demo/orders]
+  - type: related
+    entries: [assets/bigquery/your-project-id/kc_context_demo, assets/bigquery/your-project-id/kc_context_demo/customers]
+  - type: related
+    entries: [documents, documents/concepts]
+  - type: related
+    entries: [documents/concepts, documents/concepts/net-sales]
+  - type: related
+    entries: [documents/concepts, documents/concepts/repeat-rate]
+  - type: related
+    entries: [documents, documents/sales-reporting-rules]
+  - type: related
+    entries: [documents/concepts/net-sales, assets/bigquery/your-project-id/kc_context_demo/orders]
+  - type: related
+    entries: [documents/concepts/repeat-rate, assets/bigquery/your-project-id/kc_context_demo/orders]
+  - type: related
+    entries: [assets/bigquery/your-project-id/kc_context_demo/orders, assets/bigquery/your-project-id/kc_context_demo/customers]

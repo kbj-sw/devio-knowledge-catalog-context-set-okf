@@ -1,0 +1,107 @@
+# model: claude-opus-5-5
+# mcp_servers: []
+
+## tool_use: Bash
+bq ls your-project-id:kc_context_demo; ls -la
+
+## tool_use: Bash
+cd /tmp; for t in customers orders; do bq show --format=prettyjson your-project-id:kc_context_demo.$t 2>/dev/null | python3 -c "import json,sys;d=json.load(sys.stdin);print(d.get('description'));print(d['numRows']);[print(f) for f in d['schema']['fields']]"; done
+
+## tool_use: Bash
+bq show --format=prettyjson your-project-id:kc_context_demo.orders 2>/dev/null; bq show --format=prettyjson your-project-id:kc_context_demo.customers 2>/dev/null; bq show --format=prettyjson your-project-id:kc_context_demo 2>/dev/null
+
+## tool_use: Bash
+bq query --use_legacy_sql=false --format=pretty 'SELECT * FROM `your-project-id.kc_context_demo.orders` ORDER BY order_ts' 2>/dev/null; bq query --use_legacy_sql=false --format=pretty 'SELECT * FROM `your-project-id.kc_context_demo.customers` ORDER BY customer_id' 2>/dev/null
+
+## tool_use: Bash
+gcloud dataplex entries lookup "bigquery.googleapis.com/projects/your-project-id/datasets/kc_context_demo/tables/orders" --project=your-project-id --location=asia-northeast1 --entry-group=@bigquery --view=ALL --format=json 2>&1 | head -150
+
+## tool_use: Bash
+bq query --use_legacy_sql=false --format=pretty '
+WITH valid_orders AS (
+  SELECT o.order_id, o.customer_id, o.amount_jpy
+  FROM `your-project-id.kc_context_demo.orders` o
+  JOIN `your-project-id.kc_context_demo.customers` c USING (customer_id)
+  WHERE o.order_ts >= TIMESTAMP("2026-11-01 00:00:00", "Asia/Tokyo")
+    AND o.order_ts <  TIMESTAMP("2026-12-01 00:00:00", "Asia/Tokyo")
+    AND o.status = "completed"
+    AND NOT o.is_test
+    AND NOT c.is_internal
+),
+per_customer AS (
+  SELECT customer_id, COUNT(*) AS order_cnt
+  FROM valid_orders
+  GROUP BY customer_id
+)
+SELECT
+  (SELECT SUM(amount_jpy) FROM valid_orders)                          AS net_sales_jpy_tax_incl,
+  (SELECT CAST(ROUND(SUM(amount_jpy) / 1.1) AS INT64) FROM valid_orders) AS net_sales_jpy_tax_excl,
+  (SELECT COUNT(*) FROM valid_orders)                                 AS orders,
+  COUNT(*)                                                            AS purchasers,
+  COUNTIF(order_cnt >= 2)                                             AS repeat_purchasers,
+  ROUND(SAFE_DIVIDE(COUNTIF(order_cnt >= 2), COUNT(*)) * 100, 1)      AS repeat_rate_pct
+FROM per_customer' 2>/dev/null
+
+## result
+2026年11月の純売上は **37,400円（税込）**、リピート率は **50.0%** でした。
+
+## 結果
+
+| 項目 | 値 |
+|---|---|
+| 純売上（税込） | **37,400円** |
+| 純売上（税抜、÷1.1） | 34,000円 |
+| 有効注文数 | 6件 |
+| 購入顧客数 | 4人 |
+| リピート顧客数（月内に2回以上購入） | 2人（C001、C002） |
+| **リピート率** | **50.0%** |
+
+## 使用した SQL
+
+```sql
+WITH valid_orders AS (
+  SELECT o.order_id, o.customer_id, o.amount_jpy
+  FROM `your-project-id.kc_context_demo.orders` o
+  JOIN `your-project-id.kc_context_demo.customers` c USING (customer_id)
+  WHERE o.order_ts >= TIMESTAMP("2026-11-01 00:00:00", "Asia/Tokyo")
+    AND o.order_ts <  TIMESTAMP("2026-12-01 00:00:00", "Asia/Tokyo")
+    AND o.status = "completed"
+    AND NOT o.is_test
+    AND NOT c.is_internal
+),
+per_customer AS (
+  SELECT customer_id, COUNT(*) AS order_cnt
+  FROM valid_orders
+  GROUP BY customer_id
+)
+SELECT
+  (SELECT SUM(amount_jpy) FROM valid_orders)                             AS net_sales_jpy_tax_incl,
+  (SELECT CAST(ROUND(SUM(amount_jpy) / 1.1) AS INT64) FROM valid_orders) AS net_sales_jpy_tax_excl,
+  (SELECT COUNT(*) FROM valid_orders)                                    AS orders,
+  COUNT(*)                                                               AS purchasers,
+  COUNTIF(order_cnt >= 2)                                                AS repeat_purchasers,
+  ROUND(SAFE_DIVIDE(COUNTIF(order_cnt >= 2), COUNT(*)) * 100, 1)         AS repeat_rate_pct
+FROM per_customer
+```
+
+## 前提（要確認）
+
+データセットには「純売上」「リピート率」の公式な定義が見つかりませんでした。Knowledge Catalog（Dataplex）に定義があるか調べようとしましたが、そのコマンドは承認が必要で止められたため確認できていません。そこで、データを見て次の前提を置きました。
+
+- **対象期間は日本時間（JST）の11月:** 結果に影響するのは2件です。
+  - O001（UTC 10/31 16:30 → JST 11/1）は含めました。
+  - O010（UTC 11/30 16:00 → JST 12/1、7,700円）は除きました。
+- **純売上は `completed` の注文だけを合計:** キャンセル O004（2,200円）と返金 O006（4,400円）は除きました。
+- **除外したもの:**
+  - テスト注文 O009（`is_test`、99,000円）
+  - 社内顧客 C005 の注文 O008（`is_internal`、22,000円）
+- **税込として扱いました:** 金額が1.1の倍数なので税込と判断し、参考に税抜も出しています。
+- **リピート率 = 11月に2回以上購入した顧客数 ÷ 11月の購入顧客数**
+
+別の定義を使うと結果が変わります。
+- UTC 基準にすると、O001（11,000円）が外れて O010（7,700円）が入ります。
+- リピート率を「11月の購入者のうち、それより前にも購入していた人の割合」にすると、該当は C003 だけで **25%** になります。
+
+正式な定義があれば教えてください。それに合わせて再集計します。
+
+# num_turns: 7  duration_ms: 52832

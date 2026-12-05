@@ -1,0 +1,4 @@
+$ bq query --dry_run --location=asia-northeast1 --use_legacy_sql=false < sql/verified_1.sql
+Query successfully validated. Assuming the tables are not modified, running this query will process 483 bytes of data.
+$ bq query --dry_run --location=asia-northeast1 --use_legacy_sql=false < sql/verified_2.sql
+Query successfully validated. Assuming the tables are not modified, running this query will process 379 bytes of data.

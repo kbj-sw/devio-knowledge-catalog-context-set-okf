@@ -1,0 +1,12 @@
+$ bq query --location=asia-northeast1 --use_legacy_sql=false < sql/verified_1.sql
++---------------+
+| net_sales_jpy |
++---------------+
+|       34000.0 |
++---------------+
+$ bq query --location=asia-northeast1 --use_legacy_sql=false < sql/verified_2.sql
++-------------+
+| repeat_rate |
++-------------+
+|         0.5 |
++-------------+

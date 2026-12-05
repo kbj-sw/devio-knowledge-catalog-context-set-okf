@@ -1,0 +1,92 @@
+# model: claude-opus-5-5
+# mcp_servers: []
+
+## tool_use: Bash
+bq ls --format=prettyjson your-project-id:kc_context_demo | grep -E '"tableId"|"type"'; ls -la
+
+## tool_use: Bash
+for t in customers orders; do echo "== $t"; bq show --format=prettyjson your-project-id:kc_context_demo.$t 2>/dev/null | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d.get("description"));print(d.get("numRows"));[print(f["name"],f["type"],f.get("description","")) for f in d["schema"]["fields"]]'; done
+
+## tool_use: Bash
+bq show --format=prettyjson your-project-id:kc_context_demo.orders 2>/dev/null; bq show --format=prettyjson your-project-id:kc_context_demo.customers 2>/dev/null; bq show --format=prettyjson your-project-id:kc_context_demo 2>/dev/null
+
+## tool_use: Bash
+bq query --use_legacy_sql=false --location=asia-northeast1 --format=pretty 'SELECT o.*, FORMAT_TIMESTAMP("%F %T", o.order_ts, "Asia/Tokyo") AS ts_jst, c.plan, c.is_internal FROM `your-project-id.kc_context_demo.orders` o LEFT JOIN `your-project-id.kc_context_demo.customers` c USING (customer_id) ORDER BY order_ts' 2>/dev/null; bq query --use_legacy_sql=false --location=asia-northeast1 --format=pretty 'SELECT * FROM `your-project-id.kc_context_demo.customers` ORDER BY 1' 2>/dev/null
+
+## tool_use: Bash
+bq query --use_legacy_sql=false --location=asia-northeast1 --format=pretty '
+WITH valid_orders AS (
+  SELECT o.order_id, o.customer_id, o.amount_jpy
+  FROM `your-project-id.kc_context_demo.orders` o
+  JOIN `your-project-id.kc_context_demo.customers` c USING (customer_id)
+  WHERE o.order_ts >= TIMESTAMP("2026-11-01 00:00:00", "Asia/Tokyo")
+    AND o.order_ts <  TIMESTAMP("2026-12-01 00:00:00", "Asia/Tokyo")
+    AND o.status = "completed"
+    AND NOT o.is_test
+    AND NOT c.is_internal
+),
+per_customer AS (
+  SELECT customer_id, COUNT(*) AS order_cnt
+  FROM valid_orders
+  GROUP BY customer_id
+)
+SELECT
+  (SELECT SUM(amount_jpy) FROM valid_orders)            AS net_sales_jpy,
+  (SELECT COUNT(*)        FROM valid_orders)            AS orders,
+  COUNT(*)                                              AS purchasing_customers,
+  COUNTIF(order_cnt >= 2)                               AS repeat_customers,
+  ROUND(SAFE_DIVIDE(COUNTIF(order_cnt >= 2), COUNT(*)) * 100, 1) AS repeat_rate_pct
+FROM per_customer' 2>/dev/null
+
+## result
+## 結果（2026年11月、JST基準）
+
+| 純売上 | 有効注文数 | 購入顧客数 | リピート顧客数 | リピート率 |
+|---|---|---|---|---|
+| **¥37,400** | 6 | 4 | 2 | **50.0%** |
+
+## 使ったSQL
+
+```sql
+WITH valid_orders AS (
+  SELECT o.order_id, o.customer_id, o.amount_jpy
+  FROM `your-project-id.kc_context_demo.orders` o
+  JOIN `your-project-id.kc_context_demo.customers` c USING (customer_id)
+  WHERE o.order_ts >= TIMESTAMP("2026-11-01 00:00:00", "Asia/Tokyo")
+    AND o.order_ts <  TIMESTAMP("2026-12-01 00:00:00", "Asia/Tokyo")
+    AND o.status = "completed"
+    AND NOT o.is_test
+    AND NOT c.is_internal
+),
+per_customer AS (
+  SELECT customer_id, COUNT(*) AS order_cnt
+  FROM valid_orders
+  GROUP BY customer_id
+)
+SELECT
+  (SELECT SUM(amount_jpy) FROM valid_orders)            AS net_sales_jpy,
+  (SELECT COUNT(*)        FROM valid_orders)            AS orders,
+  COUNT(*)                                              AS purchasing_customers,
+  COUNTIF(order_cnt >= 2)                               AS repeat_customers,
+  ROUND(SAFE_DIVIDE(COUNTIF(order_cnt >= 2), COUNT(*)) * 100, 1) AS repeat_rate_pct
+FROM per_customer
+```
+
+実行コマンドは `bq query --use_legacy_sql=false --location=asia-northeast1 '<上記SQL>'` です。
+
+## 前提にした定義（要確認）
+データセットにもテーブルにも説明がなかったため、以下は私の判断です。
+
+- **月の区切り**: JST（Asia/Tokyo）。`order_ts` はUTCで保存されています。
+- **純売上**: `status = 'completed'` の `amount_jpy` の合計。`cancelled`（O004 ¥2,200）と `refunded`（O006 ¥4,400）は除外しています。
+- **除外**: テスト注文（`is_test = true`、O009 ¥99,000）と社内顧客（`is_internal = true`、C005のO008 ¥22,000）。
+- **リピート率**: 11月に有効な購入をした顧客のうち、同じ月に2回以上購入した顧客の割合。C001とC002が該当し、2/4です。
+
+## 定義によって結果が変わる点
+- **UTCで区切る場合**: O001（JSTでは11/1）が外れ、O010（JSTでは12/1）が入ります。純売上は **¥34,100**、リピート率は50.0%のままです。
+- **リピート率を「11月の購入者のうち、11月より前にも購入歴がある人」とする場合**: C003だけが該当し、**25.0%** になります。
+- `amount_jpy` が税込か税抜かはデータから判断できません。値をそのまま使っています。
+
+社内で決まっているKPIの定義があれば、それに合わせて集計し直します。
+
+# num_turns: 6  duration_ms: 50603

@@ -1,0 +1,4 @@
+$ kcmd init --entry-group your-project-id.asia-northeast1.ec-sales-context --format okf
+scope: entryGroup.your-project-id.asia-northeast1.ec-sales-context
+layout: okf
+Initialized OKF workspace for your-project-id.asia-northeast1.ec-sales-context in bundle/ (entry group does not exist yet; `kcmd push` creates it).

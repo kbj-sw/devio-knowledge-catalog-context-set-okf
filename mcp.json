@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "knowledge-catalog": {
+      "type": "http",
+      "url": "https://dataplex.googleapis.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${KC_TOKEN}",
+        "x-goog-user-project": "your-project-id"
+      }
+    }
+  }
+}

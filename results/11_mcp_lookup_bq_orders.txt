@@ -1,0 +1,88 @@
+$ mise exec -- python mcp_call.py lookup_context '{"projectId":"your-project-id","location":"asia-northeast1","resources":["projects/your-project-id/locations/asia-northeast1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/your-project-id/datasets/kc_context_demo/tables/orders"]}'
+resources:
+ -
+  catalogEntry: projects/your-project-id/locations/asia-northeast1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/your-project-id/datasets/kc_context_demo/tables/orders
+  resource: projects/your-project-id/datasets/kc_context_demo/tables/orders
+  simpleName: your-project-id.kc_context_demo.orders
+  type: BigQuery Table
+  createTime: '2026-12-03T23:29:16.359Z'
+  updateTime: '2026-12-03T23:29:16.359Z'
+  ancestors:
+   -
+    catalogEntry: projects/your-project-id/datasets/kc_context_demo
+    type: dataplex-types.global.bigquery-dataset
+  schema:
+   -
+    name: order_id
+    type: STRING
+    mode: NULLABLE
+   -
+    name: customer_id
+    type: STRING
+    mode: NULLABLE
+   -
+    name: order_ts
+    type: TIMESTAMP
+    mode: NULLABLE
+   -
+    name: status
+    type: STRING
+    mode: NULLABLE
+   -
+    name: amount_jpy
+    type: INTEGER
+    mode: NULLABLE
+   -
+    name: is_test
+    type: BOOLEAN
+    mode: NULLABLE
+  storage:
+    service: BIGQUERY
+relatedResources:
+ -
+  catalogEntry: projects/your-project-id/locations/asia-northeast1/entryGroups/ec-sales-context/entries/assets/bigquery/your-project-id/kc_context_demo/orders
+  resource: projects/your-project-id/locations/asia-northeast1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/your-project-id/datasets/kc_context_demo/tables/orders
+  type: Document
+  description: 1行1注文の注文テーブル。純売上・リピート率の集計元。
+  overview: |
+    # `your-project-id.kc_context_demo.orders`
+
+    ## Table Overview & Grain
+    - **Physical Table:** `your-project-id.kc_context_demo.orders`
+    - **Primary Key / Grain:** `order_id` - 1行1注文。
+
+    ## Key Columns & Business Semantics
+
+    | Column | Type | Business Meaning & Rules |
+    | :--- | :--- | :--- |
+    | `order_id` | `STRING` | 注文 ID。 |
+    | `customer_id` | `STRING` | 注文した顧客。`customers.customer_id` を参照する。 |
+    | `order_ts` | `TIMESTAMP` | 注文日時（UTC で保存）。社内の日付・月はすべて日本時間で区切るため、`DATE(order_ts, 'Asia/Tokyo')` に変換してから使う。 |
+    | `status` | `STRING` | `completed`（完了）/ `cancelled`（キャンセル）/ `refunded`（返金済み）。売上に数えるのは `completed` のみ。 |
+    | `amount_jpy` | `INT64` | 注文金額（円・**税込**、税率10%）。売上 KPI は税抜で報告する。 |
+    | `is_test` | `BOOL` | 動作確認用のテスト注文。KPI からは必ず除外する。 |
+
+    ## Join Relationships
+    - [`customers`](/assets/bigquery/your-project-id/kc_context_demo/customers.md) と `orders.customer_id = customers.customer_id` で結合する（多対一）。
+
+    ## Querying Rules & Caveats
+    - 月次集計は `DATE(order_ts, 'Asia/Tokyo')` で月を区切る。UTC のまま `EXTRACT(MONTH FROM order_ts)` で区切ると月初・月末の注文がずれる。
+    - テスト注文（`is_test = TRUE`）と社員アカウント（`customers.is_internal = TRUE`）の注文は売上 KPI から除外する。
+    - **Related Concepts:** [純売上](/documents/concepts/net-sales.md)、[リピート率](/documents/concepts/repeat-rate.md)
+
+    ## OKF Metadata
+
+    ```yaml
+    tags:
+      - bigquery
+      - table-context
+    ```
+ -
+  catalogEntry: projects/your-project-id/locations/asia-northeast1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/your-project-id/datasets/kc_context_demo
+  resource: projects/your-project-id/datasets/kc_context_demo
+  simpleName: your-project-id.kc_context_demo
+  type: BigQuery Dataset
+  createTime: '2026-12-03T23:29:08.330Z'
+  updateTime: '2026-12-03T23:29:08.330Z'
+  description: Knowledge Catalog context set 検証用
+

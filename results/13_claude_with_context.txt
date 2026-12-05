@@ -1,0 +1,130 @@
+# model: claude-opus-5-5
+# mcp_servers: ['knowledge-catalog']
+
+## tool_use: ToolSearch
+{
+  "query": "select:mcp__knowledge-catalog__lookup_context,mcp__knowledge-catalog__search_entries,mcp__knowledge-catalog__lookup_entry"
+}
+
+## tool_use: mcp__knowledge-catalog__search_entries
+{
+  "projectId": "your-project-id",
+  "location": "asia-northeast1",
+  "query": "純売上 リピート率 context set",
+  "pageSize": 10
+}
+
+## tool_use: mcp__knowledge-catalog__search_entries
+{
+  "projectId": "your-project-id",
+  "location": "asia-northeast1",
+  "query": "parent:kc_context_demo",
+  "pageSize": 20
+}
+
+## tool_use: mcp__knowledge-catalog__lookup_context
+{
+  "projectId": "your-project-id",
+  "location": "asia-northeast1",
+  "resources": [
+    "projects/000000000000/locations/asia-northeast1/entryGroups/ec-sales-context/entries/agents",
+    "projects/000000000000/locations/asia-northeast1/entryGroups/ec-sales-context/entries/documents",
+    "projects/000000000000/locations/asia-northeast1/entryGroups/ec-sales-context/entries/documents/concepts/net-sales",
+    "projects/000000000000/locations/asia-northeast1/entryGroups/ec-sales-context/entries/documents/concepts/repeat-rate",
+    "projects/000000000000/locations/asia-northeast1/entryGroups/ec-sales-context/entries/assets/bigquery/your-project-id/kc_context_demo",
+    "projects/000000000000/locations/asia-northeast1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/your-project-id/datasets/kc_context_demo/tables/orders",
+    "projects/000000000000/locations/asia-northeast1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/your-project-id/datasets/kc_context_demo/tables/customers"
+  ]
+}
+
+## tool_use: Bash
+bq query --project_id=your-project-id --location=asia-northeast1 --use_legacy_sql=false '
+SELECT
+  COUNTIF(o.is_test IS NULL) AS null_is_test,
+  COUNTIF(c.customer_id IS NULL) AS orders_without_customer,
+  COUNTIF(c.is_internal IS NULL AND c.customer_id IS NOT NULL) AS null_is_internal,
+  COUNTIF(o.status IS NULL) AS null_status,
+  COUNT(*) AS nov_orders_jst
+FROM `your-project-id.kc_context_demo.orders` o
+LEFT JOIN `your-project-id.kc_context_demo.customers` c USING (customer_id)
+WHERE DATE(o.order_ts, "Asia/Tokyo") BETWEEN "2026-11-01" AND "2026-11-30"'
+
+## tool_use: Bash
+bq query --project_id=your-project-id --location=asia-northeast1 --use_legacy_sql=false '
+WITH valid_orders AS (
+  SELECT o.customer_id, o.amount_jpy
+  FROM `your-project-id.kc_context_demo.orders` AS o
+  JOIN `your-project-id.kc_context_demo.customers` AS c
+    ON o.customer_id = c.customer_id
+  WHERE o.status = "completed"
+    AND o.is_test = FALSE
+    AND c.is_internal = FALSE
+    AND DATE(o.order_ts, "Asia/Tokyo") BETWEEN DATE "2026-11-01" AND DATE "2026-11-30"
+),
+per_customer AS (
+  SELECT customer_id, COUNT(*) AS order_cnt
+  FROM valid_orders
+  GROUP BY customer_id
+)
+SELECT
+  (SELECT SUM(amount_jpy) * 100 / 110 FROM valid_orders) AS net_sales_jpy,
+  (SELECT SUM(amount_jpy) FROM valid_orders)            AS gross_sales_incl_tax_jpy,
+  COUNTIF(order_cnt >= 2)                                AS repeat_customers,
+  COUNT(*)                                               AS purchasing_customers,
+  SAFE_DIVIDE(COUNTIF(order_cnt >= 2), COUNT(*))         AS repeat_rate
+FROM per_customer' 2>/dev/null
+
+## result
+2026年11月の純売上は **34,000円（税抜）**、リピート率は **50.0%** でした。
+
+## 結果
+
+| 指標 | 値 |
+|---|---|
+| **純売上（税抜）** | **34,000円** |
+| 参考：税込の合計 | 37,400円 |
+| 完了注文が2件以上の顧客数 | 2 |
+| 完了注文が1件以上の顧客数 | 4 |
+| **リピート率** | **50.0%**（2 / 4） |
+
+## 使った定義
+
+Knowledge Catalog の「EC 売上分析コンテキスト」に登録されている定義に沿って集計しました。
+
+- **純売上**：完了した注文の税抜金額の合計です。`amount_jpy` は税込（税率10%）なので `SUM(amount_jpy) * 100 / 110` で税抜にしました。
+- **リピート率**：対象月に完了注文が2件以上ある顧客数 ÷ 完了注文が1件以上ある顧客数です。過去の月の購入は数えません。
+- **対象の注文**：`status = 'completed'` のみです。キャンセルと返金済みの注文、テスト注文（`is_test`）、社員アカウント（`is_internal`）の注文は除きました。
+- **月の区切り**：`order_ts` は UTC で保存されているため、`DATE(order_ts, 'Asia/Tokyo')` で日本時間の11月にしました。
+
+集計の前にデータも確認しました。11月（日本時間）の注文は全部で10件です。除外の判定に使う列（`status`・`is_test`・`is_internal`）に NULL はなく、顧客テーブルに対応する顧客がいない注文もありませんでした。
+
+## 実行した SQL
+
+```sql
+WITH valid_orders AS (
+  SELECT o.customer_id, o.amount_jpy
+  FROM `your-project-id.kc_context_demo.orders` AS o
+  JOIN `your-project-id.kc_context_demo.customers` AS c
+    ON o.customer_id = c.customer_id
+  WHERE o.status = "completed"
+    AND o.is_test = FALSE
+    AND c.is_internal = FALSE
+    AND DATE(o.order_ts, "Asia/Tokyo") BETWEEN DATE "2026-11-01" AND DATE "2026-11-30"
+),
+per_customer AS (
+  SELECT customer_id, COUNT(*) AS order_cnt
+  FROM valid_orders
+  GROUP BY customer_id
+)
+SELECT
+  (SELECT SUM(amount_jpy) * 100 / 110 FROM valid_orders) AS net_sales_jpy,
+  (SELECT SUM(amount_jpy) FROM valid_orders)            AS gross_sales_incl_tax_jpy,
+  COUNTIF(order_cnt >= 2)                                AS repeat_customers,
+  COUNT(*)                                               AS purchasing_customers,
+  SAFE_DIVIDE(COUNTIF(order_cnt >= 2), COUNT(*))         AS repeat_rate
+FROM per_customer
+```
+
+実行コマンド：`bq query --project_id=your-project-id --location=asia-northeast1 --use_legacy_sql=false '<上記SQL>'`
+
+# num_turns: 7  duration_ms: 35686
